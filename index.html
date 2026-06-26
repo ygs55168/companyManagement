@@ -1,0 +1,88 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>公司事项进度与问题跟踪看板</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Executive Operating Board</p>
+        <h1>公司事项进度与问题跟踪看板</h1>
+      </div>
+      <div class="header-actions">
+        <button id="exportBtn" class="ghost-button" type="button">导出</button>
+        <label class="ghost-button file-trigger">导入<input id="importInput" type="file" accept="application/json" /></label>
+        <button id="resetBtn" class="danger-button" type="button">重置</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="metrics-band" aria-label="公司运行核心指标">
+        <article><span>本周重点</span><strong id="metricFocus">0</strong></article>
+        <article><span>已完成</span><strong id="metricDone">0</strong></article>
+        <article><span>延期事项</span><strong id="metricDelayed">0</strong></article>
+        <article><span>阻塞事项</span><strong id="metricBlocked">0</strong></article>
+        <article><span>待决策</span><strong id="metricDecision">0</strong></article>
+        <article><span>高风险问题</span><strong id="metricRisk">0</strong></article>
+      </section>
+
+      <section class="control-band">
+        <div class="tabs" role="tablist" aria-label="看板视图">
+          <button class="tab active" data-view="dashboard" type="button">总看板</button>
+          <button class="tab" data-view="tasks" type="button">待办事项</button>
+          <button class="tab" data-view="issues" type="button">问题跟踪</button>
+        </div>
+        <div class="filters">
+          <label>状态<select id="statusFilter"><option value="all">全部</option><option value="正常">正常</option><option value="风险">风险</option><option value="延期">延期</option><option value="阻塞">阻塞</option><option value="完成">完成</option><option value="待处理">待处理</option><option value="处理中">处理中</option><option value="待决策">待决策</option><option value="已解决">已解决</option></select></label>
+          <label>关键词<input id="searchInput" type="search" placeholder="搜索事项、部门、负责人" /></label>
+        </div>
+      </section>
+
+      <section id="dashboardView" class="view active-view">
+        <div class="split-layout">
+          <section class="panel">
+            <div class="panel-header"><div><p class="section-kicker">Top Priorities</p><h2>本周重点事项</h2></div><button class="primary-button" data-open-form="task" type="button">新增事项</button></div>
+            <div id="priorityList" class="priority-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-header"><div><p class="section-kicker">Exceptions</p><h2>需管理层关注</h2></div><button class="primary-button" data-open-form="issue" type="button">新增问题</button></div>
+            <div id="attentionList" class="attention-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="tasksView" class="view">
+        <div class="panel">
+          <div class="panel-header"><div><p class="section-kicker">Task Ledger</p><h2>待办事项台账</h2></div><button class="primary-button" data-open-form="task" type="button">新增事项</button></div>
+          <div class="table-wrap"><table><thead><tr><th>事项</th><th>部门</th><th>优先级</th><th>负责人</th><th>进度</th><th>状态</th><th>截止日期</th><th>下一步</th><th>操作</th></tr></thead><tbody id="tasksTable"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="issuesView" class="view">
+        <div class="panel">
+          <div class="panel-header"><div><p class="section-kicker">Issue Ledger</p><h2>问题跟踪台账</h2></div><button class="primary-button" data-open-form="issue" type="button">新增问题</button></div>
+          <div class="table-wrap"><table><thead><tr><th>问题</th><th>影响范围</th><th>严重程度</th><th>负责人</th><th>状态</th><th>截止日期</th><th>需决策事项</th><th>操作</th></tr></thead><tbody id="issuesTable"></tbody></table></div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="itemDialog">
+      <form id="itemForm" method="dialog">
+        <div class="dialog-header"><h2 id="dialogTitle">新增</h2><button id="closeDialogBtn" class="icon-button" type="button" aria-label="关闭">×</button></div>
+        <input id="itemId" type="hidden" /><input id="itemType" type="hidden" />
+        <div id="taskFields" class="form-grid">
+          <label>事项名称<input id="taskName" type="text" /></label><label>所属部门<input id="taskDepartment" type="text" /></label><label>优先级<select id="taskPriority"><option>P0</option><option>P1</option><option>P2</option></select></label><label>负责人<input id="taskOwner" type="text" /></label><label>协作人<input id="taskCollaborators" type="text" /></label><label>进度<select id="taskProgress"><option value="0">0%</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label><label>状态<select id="taskStatus"><option>正常</option><option>风险</option><option>延期</option><option>阻塞</option><option>完成</option></select></label><label>截止日期<input id="taskDueDate" type="date" /></label><label class="wide">下一步动作<textarea id="taskNextAction"></textarea></label><label class="wide">最新进展<textarea id="taskUpdate"></textarea></label><label class="check-line"><input id="taskNeedsDecision" type="checkbox" /> 需要管理层决策</label>
+        </div>
+        <div id="issueFields" class="form-grid hidden">
+          <label class="wide">问题描述<input id="issueTitle" type="text" /></label><label>影响范围<input id="issueImpact" type="text" /></label><label>严重程度<select id="issueSeverity"><option>高</option><option>中</option><option>低</option></select></label><label>负责人<input id="issueOwner" type="text" /></label><label>状态<select id="issueStatus"><option>待处理</option><option>处理中</option><option>待决策</option><option>已解决</option></select></label><label>截止日期<input id="issueDueDate" type="date" /></label><label class="wide">根因判断<textarea id="issueRootCause"></textarea></label><label class="wide">解决方案<textarea id="issueSolution"></textarea></label><label class="wide">需决策事项<textarea id="issueDecision"></textarea></label><label class="wide">复盘结论<textarea id="issueReview"></textarea></label>
+        </div>
+        <div class="dialog-actions"><button class="ghost-button" type="button" id="cancelBtn">取消</button><button class="primary-button" type="submit">保存</button></div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
